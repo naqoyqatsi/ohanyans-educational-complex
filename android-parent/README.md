@@ -3,9 +3,10 @@
 A native Android app (Kotlin + Jetpack Compose) for parents at Ohanyan
 Educational Complex, backed by the `ohanyan.schoolm.store` portal API.
 
-Application ID `store.schoolm.ohanyan.parent`; the planned student app pairs with
-it as **Ohanyan's Student** (`store.schoolm.ohanyan.student`). The Kotlin package
-(`namespace`) stays `store.schoolm.ohanyan`.
+Application ID and Kotlin package `io.github.naqoyqatsi.ohanyan.parent`; the
+planned student app pairs with it as **Ohanyan's Student**
+(`io.github.naqoyqatsi.ohanyan.student`). This is an independent, unofficial app,
+not a SchoolM or school product. Licensed under GPL-3.0-or-later (see `../LICENSE`).
 
 - **Children** — the start screen lists the parent's children. Adding a child
   is a large button in the empty state; afterwards it sits in the ⋮ menu with
@@ -109,7 +110,7 @@ accounts. `findToken()` (`data/model/Auth.kt`) accepts `token`, `access_token`,
 ## Structure
 
 ```
-app/src/main/java/store/schoolm/ohanyan/
+app/src/main/java/io/github/naqoyqatsi/ohanyan/parent/
   SchoolApp.kt            Application + service locator
   MainActivity.kt         navigation: children → add / child → edit
   data/

@@ -1,0 +1,1 @@
+First public release: schedule with bell times and current-lesson highlight, homework by date, sharing, offline cache, themes, and a choice of main screen.

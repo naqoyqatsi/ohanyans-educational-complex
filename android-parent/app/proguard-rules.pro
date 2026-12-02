@@ -2,8 +2,8 @@
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
 -keepclassmembers class **$$serializer { *; }
--keepclasseswithmembers class store.schoolm.ohanyan.data.model.** {
+-keepclasseswithmembers class io.github.naqoyqatsi.ohanyan.parent.data.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class store.schoolm.ohanyan.data.model.**$$serializer { *; }
--keepclassmembers class store.schoolm.ohanyan.data.model.** { *; }
+-keep,includedescriptorclasses class io.github.naqoyqatsi.ohanyan.parent.data.model.**$$serializer { *; }
+-keepclassmembers class io.github.naqoyqatsi.ohanyan.parent.data.model.** { *; }

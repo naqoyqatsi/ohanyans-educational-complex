@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,26 +7,41 @@ plugins {
 }
 
 android {
-    namespace = "store.schoolm.ohanyan"
+    namespace = "io.github.naqoyqatsi.ohanyan.parent"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "store.schoolm.ohanyan.parent"
+        applicationId = "io.github.naqoyqatsi.ohanyan.parent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
 
         // Base URL of the school portal API. The {lang} segment is baked in here.
         // Change the host to point the app at a different school instance.
         buildConfigField("String", "API_BASE_URL", "\"https://ohanyan.schoolm.store/api/am/\"")
     }
 
+    // Release key from keystore.properties (git-ignored: storeFile, storePassword,
+    // keyAlias, keyPassword). Without it, release builds fall back to the debug key
+    // so they still install on a phone. F-Droid builds and signs on its own.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystoreFile.exists()) {
+        val props = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        signingConfigs.getByName("debug")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the release build installs directly on a phone.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
         }
     }
     compileOptions {

@@ -1,0 +1,14 @@
+Ohanyan's Parent shows your children's school schedule and homework from the Ohanyan Educational Complex portal (SchoolM), in Armenian or English.
+
+Features:
+* Several children, each signed in with their own portal account
+* Weekly schedule with bell times; the lesson in progress is highlighted
+* Homework by date, with a week strip and a date picker
+* Share a day's schedule or homework as text to any messenger
+* Works offline with the last loaded data
+* Light, dark and Solarized themes
+* Optionally open straight to one child
+
+Your children's sign-in details are stored only on your device, encrypted with an Android Keystore key, and are sent only to the school portal.
+
+This is an independent, unofficial app made by a parent for parents. It is not made or endorsed by the school or by SchoolM. It needs your child's student account on the school portal.

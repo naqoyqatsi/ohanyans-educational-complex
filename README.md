@@ -5,9 +5,15 @@ portal (`ohanyan.schoolm.store`).
 
 | Directory | App | Package |
 |---|---|---|
-| [`android-parent/`](android-parent/) | **Ohanyan's Parent** (Օհանյան Ծնող), Android | `store.schoolm.ohanyan.parent` |
+| [`android-parent/`](android-parent/) | **Ohanyan's Parent** (Օհանյան Ծնող), Android | `io.github.naqoyqatsi.ohanyan.parent` |
 
-A student app, **Ohanyan's Student** (`store.schoolm.ohanyan.student`), is planned.
+A student app, **Ohanyan's Student** (`io.github.naqoyqatsi.ohanyan.student`), is planned.
+
+These are independent, unofficial apps made by a parent; they are not
+products of SchoolM or the school. Licensed under the GNU GPL v3 or later
+(see [`LICENSE`](LICENSE)).
+
+F-Droid packaging (build recipe and release steps) is in [`fdroid/`](fdroid/).
 
 Release APKs built with each app's `build-next.sh` are collected in `apk/`
 (git-ignored).

@@ -47,3 +47,10 @@ mkdir -p "$APK_DIR"
 out="$APK_DIR/$APK_NAME-$next_name.apk"
 cp app/build/outputs/apk/release/app-release.apk "$out"
 echo "Built $out"
+
+changelogs=app/fastlane/metadata/android
+for locale in en-US hy-AM; do
+    [[ -f "$changelogs/$locale/changelogs/$next_code.txt" ]] ||
+        echo "Note: add $changelogs/$locale/changelogs/$next_code.txt (F-Droid release notes)."
+done
+echo "After committing: git tag v$next_name && git push --tags"

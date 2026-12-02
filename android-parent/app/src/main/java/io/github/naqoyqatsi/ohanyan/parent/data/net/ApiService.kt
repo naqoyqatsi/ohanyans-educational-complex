@@ -1,0 +1,36 @@
+package io.github.naqoyqatsi.ohanyan.parent.data.net
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.Query
+import io.github.naqoyqatsi.ohanyan.parent.data.model.LoginRequest
+
+/**
+ * The school portal token API, rooted at BuildConfig.API_BASE_URL
+ * (".../api/{lang}/"). Every child has their own token, so it is passed per
+ * call as `auth` ("Bearer <token>").
+ */
+interface ApiService {
+
+    @POST("login")
+    suspend fun login(@Body body: LoginRequest): JsonObject
+
+    /** Weekly schedule grid. See Schedule.kt for the raw-array shape. */
+    @GET("schedule")
+    suspend fun schedule(@Header("Authorization") auth: String): JsonElement
+
+    /**
+     * Homework for one month of the current school year. `monthId` is the
+     * calendar month number ("12" = December), as used by the web portal's
+     * month filter.
+     */
+    @GET("task")
+    suspend fun tasks(
+        @Header("Authorization") auth: String,
+        @Query("monthId") monthId: String,
+    ): JsonElement
+}
