@@ -1,0 +1,131 @@
+package store.schoolm.ohanyan.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import retrofit2.HttpException
+import store.schoolm.ohanyan.data.model.Child
+import store.schoolm.ohanyan.data.model.LoginRequest
+import store.schoolm.ohanyan.data.model.ScheduleGrid
+import store.schoolm.ohanyan.data.model.TaskDto
+import store.schoolm.ohanyan.data.model.findToken
+import store.schoolm.ohanyan.data.model.toScheduleGrid
+import store.schoolm.ohanyan.data.net.ApiService
+import store.schoolm.ohanyan.data.net.RetrofitProvider
+import java.time.YearMonth
+import java.util.UUID
+
+class DuplicateChildException : Exception()
+class MissingTokenException : Exception()
+class ChildNotFoundException : Exception()
+
+class Repository(
+    private val api: ApiService,
+    private val store: ChildStore,
+    private val cache: ResponseCache,
+) {
+    val children: StateFlow<List<Child>> = store.children
+
+    fun child(id: String): Flow<Child?> = store.children.map { list -> list.find { it.id == id } }
+
+    /** Signs in with the given credentials first, so only working accounts are saved. */
+    suspend fun addChild(fullName: String, userName: String, password: String) {
+        val user = userName.trim()
+        if (store.children.value.any { it.userName.equals(user, ignoreCase = true) }) {
+            throw DuplicateChildException()
+        }
+        val token = login(user, password)
+        store.update { it + Child(UUID.randomUUID().toString(), fullName.trim(), user, password, token) }
+    }
+
+    /**
+     * Saves new details for child [id]. Changed credentials are checked by signing
+     * in first; a different account also drops the old account's cached data.
+     */
+    suspend fun updateChild(id: String, fullName: String, userName: String, password: String) {
+        val user = userName.trim()
+        val children = store.children.value
+        val current = children.find { it.id == id } ?: throw ChildNotFoundException()
+        if (children.any { it.id != id && it.userName.equals(user, ignoreCase = true) }) {
+            throw DuplicateChildException()
+        }
+        val token = if (user != current.userName || password != current.password) login(user, password) else current.token
+        if (!user.equals(current.userName, ignoreCase = true)) cache.clear(id)
+        store.update { list ->
+            list.map {
+                if (it.id == id) it.copy(fullName = fullName.trim(), userName = user, password = password, token = token)
+                else it
+            }
+        }
+    }
+
+    suspend fun removeChild(id: String) {
+        store.update { list -> list.filterNot { it.id == id } }
+        cache.clear(id)
+    }
+
+    suspend fun schedule(childId: String): ScheduleGrid {
+        val rows = authed(childId) { api.schedule(it) }.arrayUnder("schedule")
+        cache.write(childId, SCHEDULE, rows)
+        return rows.toScheduleGrid()
+    }
+
+    /** The last schedule fetched for [childId], if any. */
+    suspend fun cachedSchedule(childId: String): Cached<ScheduleGrid>? =
+        cache.read(childId, SCHEDULE)?.let { Cached(it.data.arrayUnder("schedule").toScheduleGrid(), it.savedAt) }
+
+    /** Homework for [month]. The API takes only the month number, so the year is that of the current school year. */
+    suspend fun tasks(childId: String, month: YearMonth): List<TaskDto> {
+        val items = authed(childId) { api.tasks(it, month.monthValue.toString()) }.arrayUnder("tasks")
+        cache.write(childId, tasksKey(month), items)
+        return items.toTasks()
+    }
+
+    /** The last homework fetched for [month], if any. */
+    suspend fun cachedTasks(childId: String, month: YearMonth): Cached<List<TaskDto>>? =
+        cache.read(childId, tasksKey(month))?.let { Cached(it.data.arrayUnder("tasks").toTasks(), it.savedAt) }
+
+    private fun JsonArray.toTasks(): List<TaskDto> =
+        RetrofitProvider.json.decodeFromJsonElement(ListSerializer(TaskDto.serializer()), this)
+
+    private suspend fun login(userName: String, password: String): String =
+        api.login(LoginRequest(userName, password)).findToken() ?: throw MissingTokenException()
+
+    /** Runs [call] with the child's token, signing in again once if the token was rejected. */
+    private suspend fun <T> authed(childId: String, call: suspend (auth: String) -> T): T {
+        val child = store.children.value.find { it.id == childId } ?: throw ChildNotFoundException()
+        val token = child.token ?: refreshToken(child)
+        return try {
+            call("Bearer $token")
+        } catch (e: HttpException) {
+            if (e.code() != 401) throw e
+            call("Bearer ${refreshToken(child)}")
+        }
+    }
+
+    private suspend fun refreshToken(child: Child): String {
+        val token = login(child.userName, child.password)
+        store.update { list -> list.map { if (it.id == child.id) it.copy(token = token) else it } }
+        return token
+    }
+
+    /**
+     * The list payload of a response. The token API returns it bare (`/task`) or
+     * wrapped under a named key (`/schedule` → `{"schedule": [...]}`); `data`
+     * wrappers are accepted too, one level deep.
+     */
+    private companion object {
+        const val SCHEDULE = "schedule"
+        fun tasksKey(month: YearMonth) = "tasks-$month"
+    }
+
+    private fun JsonElement.arrayUnder(key: String): JsonArray = when (this) {
+        is JsonArray -> this
+        is JsonObject -> (this[key] ?: this["data"])?.arrayUnder(key) ?: JsonArray(emptyList())
+        else -> JsonArray(emptyList())
+    }
+}
