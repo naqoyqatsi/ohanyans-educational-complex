@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,7 +27,6 @@ import io.github.naqoyqatsi.ohanyan.parent.ui.add.AddChildScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.child.ChildScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.children.ChildrenScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.NotificationsScreen
-import io.github.naqoyqatsi.ohanyan.parent.ui.LocalLanguage
 import io.github.naqoyqatsi.ohanyan.parent.ui.settings.SettingsScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.theme.OhanyanTheme
 import io.github.naqoyqatsi.ohanyan.parent.ui.theme.isDark
@@ -44,7 +42,6 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val settings = (application as SchoolApp).settings
-            val language by settings.language.collectAsStateWithLifecycle()
             val theme by settings.theme.collectAsStateWithLifecycle()
             val dark = theme.isDark()
             // Status-bar icons follow the app theme, which may differ from the system mode.
@@ -54,11 +51,9 @@ class MainActivity : ComponentActivity() {
                 else SystemBarStyle.light(transparent, transparent)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            CompositionLocalProvider(LocalLanguage provides language) {
-                OhanyanTheme(theme) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        AppNav(startChild)
-                    }
+            OhanyanTheme(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    AppNav(startChild)
                 }
             }
         }

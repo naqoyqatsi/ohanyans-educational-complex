@@ -29,10 +29,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.platform.LocalContext
-import io.github.naqoyqatsi.ohanyan.parent.data.settings.Language
-import io.github.naqoyqatsi.ohanyan.parent.ui.LocalLanguage
-import io.github.naqoyqatsi.ohanyan.parent.ui.Strings
-import io.github.naqoyqatsi.ohanyan.parent.ui.localizeSubject
 import io.github.naqoyqatsi.ohanyan.parent.ui.shareText
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
 import io.github.naqoyqatsi.ohanyan.parent.ui.DayCell
@@ -92,8 +88,6 @@ fun ScheduleTab(vm: ChildViewModel) {
     val now = rememberNow()
     val todayIndex = now.dayOfWeek.value
     val context = LocalContext.current
-    val strings = Str
-    val language = LocalLanguage.current
 
     Column(Modifier.fillMaxSize()) {
         val grid = (state as? UiState.Success)?.data
@@ -117,9 +111,9 @@ fun ScheduleTab(vm: ChildViewModel) {
                 }
                 IconButton(
                     onClick = {
-                        val weekday = strings.weekdayFull.getOrElse(day - 1) { "" }
-                        val text = scheduleText(child?.fullName.orEmpty(), weekday, lessons, strings, language)
-                        shareText(context, text, strings.shareSchedule)
+                        val weekday = Str.weekdayFull.getOrElse(day - 1) { "" }
+                        val text = scheduleText(child?.fullName.orEmpty(), weekday, lessons)
+                        shareText(context, text, Str.shareSchedule)
                     },
                     enabled = lessons.isNotEmpty(),
                 ) {
@@ -165,13 +159,11 @@ private fun scheduleText(
     childName: String,
     weekday: String,
     lessons: List<Lesson>,
-    strings: Strings,
-    language: Language,
 ): String = buildString {
-    append(childName.ifBlank { strings.schedule }).append(" — ").append(weekday).append('\n')
+    append(childName.ifBlank { Str.schedule }).append(" — ").append(weekday).append('\n')
     lessons.forEach { lesson ->
         append('\n').append(lesson.number).append(". ").append(lesson.times).append("  ")
-        append(lesson.subject?.let { localizeSubject(it, language) } ?: strings.freePeriod)
+        append(lesson.subject?.let { subject(it) } ?: Str.freePeriod)
     }
 }
 

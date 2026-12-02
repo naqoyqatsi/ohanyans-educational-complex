@@ -52,44 +52,32 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.naqoyqatsi.ohanyan.parent.SchoolApp
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
 import io.github.naqoyqatsi.ohanyan.parent.data.settings.AppTheme
-import io.github.naqoyqatsi.ohanyan.parent.data.settings.Language
 import io.github.naqoyqatsi.ohanyan.parent.ui.Panel
 import io.github.naqoyqatsi.ohanyan.parent.ui.Str
-import io.github.naqoyqatsi.ohanyan.parent.ui.Strings
 import io.github.naqoyqatsi.ohanyan.parent.ui.theme.colorScheme
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = (app as SchoolApp).settings
     val children = (app as SchoolApp).repository.children
-    val language = settings.language
     val theme = settings.theme
     val startChild = settings.startChild
     fun setStartChild(childId: String?) = settings.setStartChild(childId)
-    fun setLanguage(language: Language) = settings.setLanguage(language)
     fun setTheme(theme: AppTheme) = settings.setTheme(theme)
 }
 
-/** Each language is named in itself, so it can be found whatever the current one is. */
-private fun Language.nativeName() = when (this) {
-    Language.English -> "English"
-    Language.Armenian -> "Հայերեն"
-}
-
-private fun AppTheme.label(strings: Strings) = when (this) {
-    AppTheme.System -> strings.themeSystem
-    AppTheme.Light -> strings.themeLight
-    AppTheme.Dark -> strings.themeDark
-    AppTheme.Solarized -> strings.themeSolarized
+private fun AppTheme.label() = when (this) {
+    AppTheme.System -> Str.themeSystem
+    AppTheme.Light -> Str.themeLight
+    AppTheme.Dark -> Str.themeDark
+    AppTheme.Solarized -> Str.themeSolarized
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
-    val language by vm.language.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
     val children by vm.children.collectAsStateWithLifecycle()
     val startChild by vm.startChild.collectAsStateWithLifecycle()
-    val strings = Str
 
     Scaffold(
         topBar = {
@@ -121,18 +109,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 Spacer(Modifier.height(12.dp))
             }
             OptionGroup(
-                title = Str.language,
-                options = Language.entries,
-                current = language,
-                label = { it.nativeName() },
-                onSelect = vm::setLanguage,
-            )
-            Spacer(Modifier.height(12.dp))
-            OptionGroup(
                 title = Str.theme,
                 options = AppTheme.entries,
                 current = theme,
-                label = { it.label(strings) },
+                label = { it.label() },
                 onSelect = vm::setTheme,
                 leading = { ThemeSwatch(it) },
             )

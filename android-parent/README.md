@@ -1,4 +1,4 @@
-# Ohanyan's Parent (Օհանյան Ծնող)
+# Ohanyan's Parent (Օհանյան ԿՀ)
 
 A native Android app (Kotlin + Jetpack Compose) for parents at Ohanyan
 Educational Complex, backed by the `ohanyan.schoolm.store` portal API.
@@ -36,12 +36,10 @@ not a SchoolM or school product. Licensed under GPL-3.0-or-later (see `../LICENS
   server, install/update dates), a link to the source on GitHub and a note
   that the app is open source, made by a parent for parents.
 - **Settings** — main screen: the children list (default) or one child's
-  screen, opened at launch over the list, so back still reaches the menu. UI language: Armenian (default) or English; theme: System
+  screen, opened at launch over the list, so back still reaches the menu. Theme: System
   (default), Light, Dark or Solarized (light). Both stored in
-  `data/settings/Settings.kt`; color schemes are in `ui/theme/Theme.kt`. All copy lives in `ui/Strings.kt` (`EnStrings`,
-  `HyStrings`), read in composables through `Str`. In English, subject titles
-  are translated through the dictionary in `ui/Subjects.kt`; homework text
-  written by teachers is shown as written.
+  `data/settings/Settings.kt`; color schemes are in `ui/theme/Theme.kt`. The app is
+  in Armenian only; all copy lives in the `Str` object in `ui/Strings.kt`.
 
 Each child signs in with their own token; when a token is rejected (401) the
 app signs in again with the stored credentials and retries once.
@@ -120,16 +118,16 @@ app/src/main/java/io/github/naqoyqatsi/ohanyan/parent/
     Repository.kt         per-child auth, re-login on 401
     net/                  ApiService, Retrofit
     model/                Auth, Child, Schedule, Task
-    settings/             language and theme preferences
+    settings/             theme and main-screen preferences
   ui/
     children/             start screen
     add/                  add / edit child form
     child/                child screen: ScheduleTab, HomeworkTab, ViewModel
-    settings/             language and theme pickers
+    settings/             main-screen and theme pickers
     about/                package info: version, package ID, server, install dates
     Common.kt             Panel, Avatar, SegmentedTabs, DayCell, states
-    Strings.kt            English and Armenian copy, date names
-    Subjects.kt           Armenian → English subject dictionary
+    Strings.kt            Armenian copy, date names
+    Subjects.kt           subject title cleanup
     Errors.kt             AppError, mapped to text at render time
     theme/
 ```

@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
-import io.github.naqoyqatsi.ohanyan.parent.data.settings.Language
 import io.github.naqoyqatsi.ohanyan.parent.ui.DayCell
 import io.github.naqoyqatsi.ohanyan.parent.ui.ErrorBox
 import io.github.naqoyqatsi.ohanyan.parent.ui.HtmlText
@@ -51,11 +50,8 @@ import io.github.naqoyqatsi.ohanyan.parent.ui.MessageBox
 import io.github.naqoyqatsi.ohanyan.parent.ui.OfflineBanner
 import io.github.naqoyqatsi.ohanyan.parent.ui.Panel
 import io.github.naqoyqatsi.ohanyan.parent.ui.Str
-import io.github.naqoyqatsi.ohanyan.parent.ui.LocalLanguage
-import io.github.naqoyqatsi.ohanyan.parent.ui.Strings
 import io.github.naqoyqatsi.ohanyan.parent.ui.UiState
 import io.github.naqoyqatsi.ohanyan.parent.ui.shareText
-import io.github.naqoyqatsi.ohanyan.parent.ui.localizeSubject
 import io.github.naqoyqatsi.ohanyan.parent.ui.subject
 import java.time.DayOfWeek
 import java.time.Instant
@@ -74,8 +70,6 @@ fun HomeworkTab(vm: ChildViewModel) {
     val context = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
-        val strings = Str
-        val language = LocalLanguage.current
         val tasks = (state as? UiState.Success)?.data.orEmpty()
         DateHeader(
             date,
@@ -84,8 +78,8 @@ fun HomeworkTab(vm: ChildViewModel) {
             onPick = { pickerOpen = true },
             canShare = tasks.isNotEmpty(),
             onShare = {
-                val text = homeworkText(child?.fullName.orEmpty(), date, vm.today, tasks, strings, language)
-                shareText(context, text, strings.shareTitle)
+                val text = homeworkText(child?.fullName.orEmpty(), date, vm.today, tasks)
+                shareText(context, text, Str.shareTitle)
             },
         )
         WeekStrip(date, vm.today, onSelect = vm::selectDate)
@@ -115,14 +109,13 @@ fun HomeworkTab(vm: ChildViewModel) {
     if (pickerOpen) LocalizedDatePicker(date, onSelect = vm::selectDate, onDismiss = { pickerOpen = false })
 }
 
-/** Material date picker formatted in the app language rather than the system one. */
+/** Material date picker in Armenian, whatever the system language. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LocalizedDatePicker(date: LocalDate, onSelect: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val base = LocalConfiguration.current
-    val language = LocalLanguage.current
-    val config = remember(base, language) {
-        Configuration(base).apply { setLocale(Locale.forLanguageTag(language.code)) }
+    val config = remember(base) {
+        Configuration(base).apply { setLocale(Locale.forLanguageTag("hy")) }
     }
     CompositionLocalProvider(LocalConfiguration provides config) {
         val pickerState = rememberDatePickerState(
@@ -144,7 +137,7 @@ private fun LocalizedDatePicker(date: LocalDate, onSelect: (LocalDate) -> Unit, 
         ) {
             val picked = pickerState.selectedDateMillis
                 ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-            // Material's own title and headline come from system-locale resources; these follow the app language.
+            // Material's own title and headline come from system-locale resources; these are always Armenian.
             DatePicker(
                 pickerState,
                 title = {
@@ -252,14 +245,12 @@ private fun homeworkText(
     date: LocalDate,
     today: LocalDate,
     tasks: List<TaskDto>,
-    strings: Strings,
-    language: Language,
 ): String = buildString {
-    append(childName.ifBlank { strings.homework })
-    append(" — ").append(strings.weekday(date)).append(", ").append(strings.dayMonth(date, today))
+    append(childName.ifBlank { Str.homework })
+    append(" — ").append(Str.weekday(date)).append(", ").append(Str.dayMonth(date, today))
     append('\n')
     tasks.forEach { task ->
-        append('\n').append(localizeSubject(task.title, language)).append('\n')
+        append('\n').append(subject(task.title)).append('\n')
         val description = HtmlCompat.fromHtml(task.description, HtmlCompat.FROM_HTML_MODE_COMPACT)
             .toString()
             .replace('\u00a0', ' ')

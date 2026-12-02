@@ -155,7 +155,7 @@ private fun MarkCell(mark: JournalMark, today: LocalDate) {
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                Str.mark(if (mark.isAbsence) mark.mark else mark.grade),
+                if (mark.isAbsence) mark.mark else mark.grade,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (mark.isAbsence) colors.error else colors.primary,
@@ -163,7 +163,7 @@ private fun MarkCell(mark: JournalMark, today: LocalDate) {
             )
             mark.kind?.let {
                 Text(
-                    Str.gradeKind(it),
+                    it,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,

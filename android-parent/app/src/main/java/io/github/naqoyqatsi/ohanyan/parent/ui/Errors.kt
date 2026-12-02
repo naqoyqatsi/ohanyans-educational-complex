@@ -5,7 +5,7 @@ import io.github.naqoyqatsi.ohanyan.parent.data.DuplicateChildException
 import io.github.naqoyqatsi.ohanyan.parent.data.MissingTokenException
 import java.io.IOException
 
-/** A failure as the UI reports it; turned into text by [Strings.message] at render time. */
+/** A failure as the UI reports it; turned into text by [Str.message] at render time. */
 sealed interface AppError {
     data object WrongCredentials : AppError
     data object FillAll : AppError
