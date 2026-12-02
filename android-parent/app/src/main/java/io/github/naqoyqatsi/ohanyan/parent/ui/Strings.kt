@@ -29,6 +29,7 @@ interface Strings {
     val more: String
     val schedule: String
     val homework: String
+    val absences: String
     val edit: String
     val remove: String
     val removeTitle: String
@@ -47,6 +48,11 @@ interface Strings {
     val share: String
     val shareTitle: String
     val shareSchedule: String
+
+    val noAbsences: String
+    val absencesTotal: String
+    /** A short semester filter title; the portal sends long Armenian ones. */
+    fun semester(title: String): String = title
 
     val notifications: String
     val noNotifications: String
@@ -125,6 +131,7 @@ object EnStrings : Strings {
     override val more = "More options"
     override val schedule = "Schedule"
     override val homework = "Homework"
+    override val absences = "Absences"
     override val edit = "Edit"
     override val remove = "Remove"
     override val removeTitle = "Remove child?"
@@ -143,6 +150,15 @@ object EnStrings : Strings {
     override val share = "Share"
     override val shareTitle = "Share homework"
     override val shareSchedule = "Share schedule"
+
+    override val noAbsences = "No absences"
+    override val absencesTotal = "Missed lessons"
+    override fun semester(title: String) = when (title.trim()) {
+        "Առաջին կիսամյակ" -> "1st semester"
+        "Երկրորդ կիսամյակ" -> "2nd semester"
+        "Տարեկան" -> "Full year"
+        else -> title
+    }
 
     override val notifications = "Notifications"
     override val noNotifications = "No notifications yet"
@@ -218,6 +234,7 @@ object HyStrings : Strings {
     override val more = "Այլ գործողություններ"
     override val schedule = "Դասացուցակ"
     override val homework = "Տնային"
+    override val absences = "Բացականեր"
     override val edit = "Խմբագրել"
     override val remove = "Հեռացնել"
     override val removeTitle = "Հեռացնե՞լ երեխային"
@@ -236,6 +253,14 @@ object HyStrings : Strings {
     override val share = "Կիսվել"
     override val shareTitle = "Կիսվել տնային աշխատանքով"
     override val shareSchedule = "Կիսվել դասացուցակով"
+
+    override val noAbsences = "Բացականեր չկան"
+    override val absencesTotal = "Բաց թողնված դասեր"
+    override fun semester(title: String) = when (title.trim()) {
+        "Առաջին կիսամյակ" -> "Ա կիսամյակ"
+        "Երկրորդ կիսամյակ" -> "Բ կիսամյակ"
+        else -> title
+    }
 
     override val notifications = "Ծանուցումներ"
     override val noNotifications = "Դեռ ծանուցումներ չկան"

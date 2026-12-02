@@ -8,12 +8,16 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import retrofit2.HttpException
+import io.github.naqoyqatsi.ohanyan.parent.data.model.AbsenceReport
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
 import io.github.naqoyqatsi.ohanyan.parent.data.model.LoginRequest
 import io.github.naqoyqatsi.ohanyan.parent.data.model.NotificationDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
+import io.github.naqoyqatsi.ohanyan.parent.data.model.Semester
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.findToken
+import io.github.naqoyqatsi.ohanyan.parent.data.model.toAbsenceReport
+import io.github.naqoyqatsi.ohanyan.parent.data.model.toSemesters
 import io.github.naqoyqatsi.ohanyan.parent.data.model.toScheduleGrid
 import io.github.naqoyqatsi.ohanyan.parent.data.net.ApiService
 import io.github.naqoyqatsi.ohanyan.parent.data.net.RetrofitProvider
@@ -100,6 +104,24 @@ class Repository(
     suspend fun cachedNotifications(childId: String): Cached<List<NotificationDto>>? =
         cache.read(childId, NOTIFICATIONS)?.let { Cached(it.data.arrayUnder("notifications").toNotifications(), it.savedAt) }
 
+    suspend fun semesters(childId: String): List<Semester> {
+        val items = authed(childId) { api.semesters(it) }.arrayUnder("semesters")
+        cache.write(childId, SEMESTERS, items)
+        return items.toSemesters()
+    }
+
+    suspend fun cachedSemesters(childId: String): Cached<List<Semester>>? =
+        cache.read(childId, SEMESTERS)?.let { Cached(it.data.arrayUnder("semesters").toSemesters(), it.savedAt) }
+
+    suspend fun absences(childId: String, semesterId: String): AbsenceReport {
+        val table = authed(childId) { api.absences(it, semesterId) }
+        cache.write(childId, absencesKey(semesterId), table)
+        return table.toAbsenceReport()
+    }
+
+    suspend fun cachedAbsences(childId: String, semesterId: String): Cached<AbsenceReport>? =
+        cache.read(childId, absencesKey(semesterId))?.let { Cached(it.data.toAbsenceReport(), it.savedAt) }
+
     private fun JsonArray.toNotifications(): List<NotificationDto> =
         RetrofitProvider.json.decodeFromJsonElement(ListSerializer(NotificationDto.serializer()), this)
 
@@ -135,7 +157,9 @@ class Repository(
     private companion object {
         const val SCHEDULE = "schedule"
         const val NOTIFICATIONS = "notifications"
+        const val SEMESTERS = "semesters"
         fun tasksKey(month: YearMonth) = "tasks-$month"
+        fun absencesKey(semesterId: String) = "absences-$semesterId"
     }
 
     private fun JsonElement.arrayUnder(key: String): JsonArray = when (this) {

@@ -18,8 +18,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import io.github.naqoyqatsi.ohanyan.parent.SchoolApp
 import io.github.naqoyqatsi.ohanyan.parent.data.Cached
+import io.github.naqoyqatsi.ohanyan.parent.data.model.AbsenceReport
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
+import io.github.naqoyqatsi.ohanyan.parent.data.model.Semester
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
 import io.github.naqoyqatsi.ohanyan.parent.ui.AppError
 import io.github.naqoyqatsi.ohanyan.parent.ui.UiState
@@ -59,15 +61,31 @@ class ChildViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMo
     private val months = mutableMapOf<YearMonth, UiState.Success<List<TaskDto>>>()
     private var homeworkJob: Job? = null
 
+    // Absences: one report per semester. The semester list comes first, since
+    // the server needs a semester id; until one is chosen its preselected one is used.
+    private val _semesters = MutableStateFlow<List<Semester>>(emptyList())
+    val semesters = _semesters.asStateFlow()
+    private val _semesterId = MutableStateFlow<String?>(null)
+    val semesterId = _semesterId.asStateFlow()
+    private val _absences = MutableStateFlow<UiState<AbsenceReport>>(UiState.Loading)
+    val absences = _absences.asStateFlow()
+    private val _absencesRefreshing = MutableStateFlow(false)
+    val absencesRefreshing = _absencesRefreshing.asStateFlow()
+    private var absencesJob: Job? = null
+
     init {
         loadSchedule()
         loadHomework()
+        loadAbsences()
         // An edit that switches the child to another portal account makes everything shown stale.
         viewModelScope.launch {
             child.mapNotNull { it?.userName?.lowercase() }.distinctUntilChanged().drop(1).collect {
                 loadSchedule()
                 months.clear()
                 loadHomework()
+                _semesters.value = emptyList()
+                _semesterId.value = null
+                loadAbsences()
             }
         }
     }
@@ -141,6 +159,58 @@ class ChildViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMo
                 // A cancelled load leaves the indicator to the load that replaced it.
                 if (isActive) _homeworkRefreshing.value = false
             }
+        }
+    }
+
+    fun selectSemester(id: String) {
+        if (id == _semesterId.value) return
+        _semesterId.value = id
+        loadAbsences()
+    }
+
+    /**
+     * Shows the cached report at once (unless [refresh]), then fetches a fresh
+     * one. Without a chosen semester the list is loaded first (cached, then
+     * fresh) and its preselected semester taken.
+     */
+    fun loadAbsences(refresh: Boolean = false) {
+        absencesJob?.cancel()
+        absencesJob = viewModelScope.launch {
+            var semester = _semesterId.value
+            try {
+                if (semester == null) {
+                    _absences.value = UiState.Loading
+                    repo.cachedSemesters(childId)?.let { useSemesters(it.data) }
+                    semester = _semesterId.value
+                }
+                if (semester != null && !refresh) {
+                    _absences.value = repo.cachedAbsences(childId, semester)?.let { UiState.Success(it.data) } ?: UiState.Loading
+                }
+                _absencesRefreshing.value = refresh || _absences.value is UiState.Success
+                if (refresh || _semesters.value.isEmpty() || semester == null) {
+                    useSemesters(repo.semesters(childId))
+                    semester = _semesterId.value
+                }
+                _absences.value = semester?.let { UiState.Success(repo.absences(childId, it)) }
+                    ?: UiState.Success(AbsenceReport(0, emptyList()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val cachedSemester = semester
+                _absences.value = if (cachedSemester == null) UiState.Error(e.toAppError())
+                else fallback(e) { repo.cachedAbsences(childId, cachedSemester) }
+            } finally {
+                // A cancelled load leaves the indicator to the load that replaced it.
+                if (isActive) _absencesRefreshing.value = false
+            }
+        }
+    }
+
+    /** Takes a new semester list; a choice no longer in it falls back to the preselected semester. */
+    private fun useSemesters(list: List<Semester>) {
+        _semesters.value = list
+        if (list.none { it.id == _semesterId.value }) {
+            _semesterId.value = (list.find { it.preSelected } ?: list.lastOrNull())?.id
         }
     }
 

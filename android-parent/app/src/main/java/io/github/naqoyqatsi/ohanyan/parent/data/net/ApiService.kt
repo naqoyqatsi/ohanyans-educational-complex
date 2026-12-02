@@ -38,4 +38,17 @@ interface ApiService {
     @GET("notification")
     suspend fun notifications(@Header("Authorization") auth: String): JsonElement
 
+    /** Semesters for the absence filter. See Absence.kt. */
+    @GET("filter/semester")
+    suspend fun semesters(@Header("Authorization") auth: String): JsonElement
+
+    /**
+     * Missed lessons per subject in one semester, an id from [semesters]. The
+     * id is required: without it the server answers 422. See Absence.kt.
+     */
+    @GET("absent")
+    suspend fun absences(
+        @Header("Authorization") auth: String,
+        @Query("semesterId") semesterId: String,
+    ): JsonElement
 }
