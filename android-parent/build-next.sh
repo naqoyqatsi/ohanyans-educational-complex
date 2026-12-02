@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bumps the app version, builds the release APK and copies it to ./apk.
+# Bumps the app version, builds the release APK and copies it to ../apk.
 #
 #   ./build-next.sh          1.2 -> 1.3   (last part of versionName + 1)
 #   ./build-next.sh 2.0      versionName set to 2.0
@@ -9,7 +9,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 GRADLE_FILE=app/build.gradle.kts
-APK_DIR=apk
+APK_DIR=../apk
 APK_NAME=ohanyans-parent
 
 code=$(sed -nE 's/^\s*versionCode = ([0-9]+)\s*$/\1/p' "$GRADLE_FILE")

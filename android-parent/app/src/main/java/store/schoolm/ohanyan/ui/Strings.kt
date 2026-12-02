@@ -59,6 +59,13 @@ interface Strings {
     val themeDark: String
     val themeSolarized: String
 
+    val about: String
+    val version: String
+    val packageId: String
+    val server: String
+    val installed: String
+    val updated: String
+
     val retry: String
     val fillAll: String
     val wrongCredentials: String
@@ -142,6 +149,13 @@ object EnStrings : Strings {
     override val themeDark = "Dark"
     override val themeSolarized = "Solarized"
 
+    override val about = "About"
+    override val version = "Version"
+    override val packageId = "Package"
+    override val server = "Server"
+    override val installed = "Installed"
+    override val updated = "Updated"
+
     override val retry = "Retry"
     override val fillAll = "Please fill in all fields"
     override val wrongCredentials = "Wrong username or password"
@@ -219,6 +233,13 @@ object HyStrings : Strings {
     override val themeDark = "Մութ"
     override val themeSolarized = "Solarized"
 
+    override val about = "Հավելվածի մասին"
+    override val version = "Տարբերակ"
+    override val packageId = "Փաթեթ"
+    override val server = "Սերվեր"
+    override val installed = "Տեղադրվել է"
+    override val updated = "Թարմացվել է"
+
     override val retry = "Կրկնել"
     override val fillAll = "Լրացրեք բոլոր դաշտերը"
     override val wrongCredentials = "Սխալ օգտանուն կամ գաղտնաբառ"
@@ -249,7 +270,7 @@ fun stringsFor(language: Language): Strings = when (language) {
     Language.Armenian -> HyStrings
 }
 
-val LocalLanguage = staticCompositionLocalOf { Language.English }
+val LocalLanguage = staticCompositionLocalOf { Language.Armenian }
 
 /** The current language's copy. */
 val Str: Strings

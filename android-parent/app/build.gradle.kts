@@ -12,8 +12,8 @@ android {
         applicationId = "store.schoolm.ohanyan.parent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         // Base URL of the school portal API. The {lang} segment is baked in here.
         // Change the host to point the app at a different school instance.

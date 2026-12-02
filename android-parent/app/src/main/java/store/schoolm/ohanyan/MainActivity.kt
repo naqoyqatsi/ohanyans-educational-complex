@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import store.schoolm.ohanyan.ui.about.AboutScreen
 import store.schoolm.ohanyan.ui.add.AddChildScreen
 import store.schoolm.ohanyan.ui.child.ChildScreen
 import store.schoolm.ohanyan.ui.children.ChildrenScreen
@@ -75,7 +76,10 @@ private fun AppNav() {
             )
         }
         composable("settings") {
-            SettingsScreen(onBack = { nav.navigateUp() })
+            SettingsScreen(onBack = { nav.navigateUp() }, onAbout = { nav.navigate("about") })
+        }
+        composable("about") {
+            AboutScreen(onBack = { nav.navigateUp() })
         }
         composable("add") {
             AddChildScreen(onBack = { nav.navigateUp() }, onDone = { nav.navigateUp() })

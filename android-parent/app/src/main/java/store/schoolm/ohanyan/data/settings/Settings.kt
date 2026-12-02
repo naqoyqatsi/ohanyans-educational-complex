@@ -17,12 +17,12 @@ enum class AppTheme(val code: String) {
     Solarized("solarized"),
 }
 
-/** App preferences. Language defaults to English, theme to following the system. */
+/** App preferences. Language defaults to Armenian, theme to following the system. */
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     private val _language = MutableStateFlow(
-        Language.entries.find { it.code == prefs.getString(KEY_LANGUAGE, null) } ?: Language.English
+        Language.entries.find { it.code == prefs.getString(KEY_LANGUAGE, null) } ?: Language.Armenian
     )
     val language: StateFlow<Language> = _language.asStateFlow()
 
