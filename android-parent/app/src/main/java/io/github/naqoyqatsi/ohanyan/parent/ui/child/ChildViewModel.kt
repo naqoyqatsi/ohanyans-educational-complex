@@ -20,6 +20,8 @@ import io.github.naqoyqatsi.ohanyan.parent.SchoolApp
 import io.github.naqoyqatsi.ohanyan.parent.data.Cached
 import io.github.naqoyqatsi.ohanyan.parent.data.model.AbsenceReport
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
+import io.github.naqoyqatsi.ohanyan.parent.data.model.JournalMonth
+import io.github.naqoyqatsi.ohanyan.parent.data.model.JournalSubject
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Semester
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
@@ -73,10 +75,23 @@ class ChildViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMo
     val absencesRefreshing = _absencesRefreshing.asStateFlow()
     private var absencesJob: Job? = null
 
+    // Journal: one month at a time. As with absences, the month list comes first
+    // and its preselected (current) month is used until another is chosen.
+    private val _journalMonths = MutableStateFlow<List<JournalMonth>>(emptyList())
+    val journalMonths = _journalMonths.asStateFlow()
+    private val _monthId = MutableStateFlow<String?>(null)
+    val monthId = _monthId.asStateFlow()
+    private val _journal = MutableStateFlow<UiState<List<JournalSubject>>>(UiState.Loading)
+    val journal = _journal.asStateFlow()
+    private val _journalRefreshing = MutableStateFlow(false)
+    val journalRefreshing = _journalRefreshing.asStateFlow()
+    private var journalJob: Job? = null
+
     init {
         loadSchedule()
         loadHomework()
         loadAbsences()
+        loadJournal()
         // An edit that switches the child to another portal account makes everything shown stale.
         viewModelScope.launch {
             child.mapNotNull { it?.userName?.lowercase() }.distinctUntilChanged().drop(1).collect {
@@ -86,6 +101,9 @@ class ChildViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMo
                 _semesters.value = emptyList()
                 _semesterId.value = null
                 loadAbsences()
+                _journalMonths.value = emptyList()
+                _monthId.value = null
+                loadJournal()
             }
         }
     }
@@ -211,6 +229,57 @@ class ChildViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMo
         _semesters.value = list
         if (list.none { it.id == _semesterId.value }) {
             _semesterId.value = (list.find { it.preSelected } ?: list.lastOrNull())?.id
+        }
+    }
+
+    fun selectMonth(id: String) {
+        if (id == _monthId.value) return
+        _monthId.value = id
+        loadJournal()
+    }
+
+    /**
+     * Shows the cached month at once (unless [refresh]), then fetches a fresh
+     * one. Without a chosen month the month list is loaded first (cached, then
+     * fresh) and its preselected month taken.
+     */
+    fun loadJournal(refresh: Boolean = false) {
+        journalJob?.cancel()
+        journalJob = viewModelScope.launch {
+            var month = _monthId.value
+            try {
+                if (month == null) {
+                    _journal.value = UiState.Loading
+                    repo.cachedJournalMonths(childId)?.let { useMonths(it.data) }
+                    month = _monthId.value
+                }
+                if (month != null && !refresh) {
+                    _journal.value = repo.cachedJournal(childId, month)?.let { UiState.Success(it.data) } ?: UiState.Loading
+                }
+                _journalRefreshing.value = refresh || _journal.value is UiState.Success
+                if (refresh || _journalMonths.value.isEmpty() || month == null) {
+                    useMonths(repo.journalMonths(childId))
+                    month = _monthId.value
+                }
+                _journal.value = UiState.Success(month?.let { repo.journal(childId, it) } ?: emptyList())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val cachedMonth = month
+                _journal.value = if (cachedMonth == null) UiState.Error(e.toAppError())
+                else fallback(e) { repo.cachedJournal(childId, cachedMonth) }
+            } finally {
+                // A cancelled load leaves the indicator to the load that replaced it.
+                if (isActive) _journalRefreshing.value = false
+            }
+        }
+    }
+
+    /** Takes a new month list; a choice no longer in it falls back to the preselected month. */
+    private fun useMonths(list: List<JournalMonth>) {
+        _journalMonths.value = list
+        if (list.none { it.id == _monthId.value }) {
+            _monthId.value = (list.find { it.preSelected } ?: list.lastOrNull())?.id
         }
     }
 

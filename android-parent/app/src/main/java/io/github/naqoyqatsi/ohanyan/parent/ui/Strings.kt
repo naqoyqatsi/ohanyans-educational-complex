@@ -30,6 +30,7 @@ interface Strings {
     val schedule: String
     val homework: String
     val absences: String
+    val journal: String
     val edit: String
     val remove: String
     val removeTitle: String
@@ -54,8 +55,19 @@ interface Strings {
     /** A short semester filter title; the portal sends long Armenian ones. */
     fun semester(title: String): String = title
 
+    val noJournal: String
+    /** The legend under the journal: what the absence mark means. */
+    val absentMark: String
+    /** A month filter title; [id] is the calendar month number, [title] the portal's name for it. */
+    fun month(id: String, title: String): String = title
+    /** A journal mark as shown; the portal writes absences as "Բ". */
+    fun mark(mark: String): String = mark
+    /** The kind written after a grade, such as "ընթացիկ". */
+    fun gradeKind(kind: String): String = kind
+
     val notifications: String
     val noNotifications: String
+    fun showAll(count: Int): String
     val shareNotification: String
 
     /** Banner over data shown from the device cache because the refresh failed. */
@@ -94,6 +106,8 @@ interface Strings {
     val weekdayFull: List<String>
     val weekdayShort: List<String>
     fun dayMonth(date: LocalDate, today: LocalDate): String
+    /** As [dayMonth], with the month cut to three letters. */
+    fun dayMonthShort(date: LocalDate, today: LocalDate): String
 
     fun weekday(date: LocalDate): String = weekdayFull[date.dayOfWeek.value - 1]
 
@@ -132,6 +146,7 @@ object EnStrings : Strings {
     override val schedule = "Schedule"
     override val homework = "Homework"
     override val absences = "Absences"
+    override val journal = "Journal"
     override val edit = "Edit"
     override val remove = "Remove"
     override val removeTitle = "Remove child?"
@@ -160,8 +175,22 @@ object EnStrings : Strings {
         else -> title
     }
 
+    override val noJournal = "No entries this month"
+    override val absentMark = "A — absent"
+    override fun month(id: String, title: String) =
+        id.toIntOrNull()?.takeIf { it in 1..12 }?.let { months[it - 1] } ?: title
+    override fun mark(mark: String) = if (mark == "Բ") "A" else mark
+    override fun gradeKind(kind: String) = when (kind) {
+        "ընթացիկ" -> "current"
+        "թեմատիկ" -> "unit test"
+        "բանավոր" -> "oral"
+        "գործնական" -> "practical"
+        else -> kind
+    }
+
     override val notifications = "Notifications"
     override val noNotifications = "No notifications yet"
+    override fun showAll(count: Int) = "Show all ($count)"
     override val shareNotification = "Share notification"
 
     override fun offlineSince(at: LocalDateTime, today: LocalDate): String {
@@ -210,6 +239,11 @@ object EnStrings : Strings {
         val base = "${months[date.monthValue - 1]} ${date.dayOfMonth}"
         return if (date.year == today.year) base else "$base, ${date.year}"
     }
+
+    override fun dayMonthShort(date: LocalDate, today: LocalDate): String {
+        val base = "${months[date.monthValue - 1].take(3)} ${date.dayOfMonth}"
+        return if (date.year == today.year) base else "$base, ${date.year}"
+    }
 }
 
 object HyStrings : Strings {
@@ -235,6 +269,7 @@ object HyStrings : Strings {
     override val schedule = "Դասացուցակ"
     override val homework = "Տնային"
     override val absences = "Բացականեր"
+    override val journal = "Մատյան"
     override val edit = "Խմբագրել"
     override val remove = "Հեռացնել"
     override val removeTitle = "Հեռացնե՞լ երեխային"
@@ -262,8 +297,12 @@ object HyStrings : Strings {
         else -> title
     }
 
+    override val noJournal = "Այս ամսում գրառումներ չկան"
+    override val absentMark = "Բ — բացակա"
+
     override val notifications = "Ծանուցումներ"
     override val noNotifications = "Դեռ ծանուցումներ չկան"
+    override fun showAll(count: Int) = "Ցույց տալ բոլորը ($count)"
     override val shareNotification = "Կիսվել ծանուցումով"
 
     override fun offlineSince(at: LocalDateTime, today: LocalDate): String {
@@ -310,6 +349,14 @@ object HyStrings : Strings {
 
     override fun dayMonth(date: LocalDate, today: LocalDate): String {
         val base = "${date.dayOfMonth} ${monthGenitive[date.monthValue - 1]}"
+        return if (date.year == today.year) base else "$base ${date.year}"
+    }
+
+    /** The standard Armenian three-letter month abbreviations. */
+    private val monthShort = listOf("հնվ", "փտվ", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ")
+
+    override fun dayMonthShort(date: LocalDate, today: LocalDate): String {
+        val base = "${date.dayOfMonth} ${monthShort[date.monthValue - 1]}"
         return if (date.year == today.year) base else "$base ${date.year}"
     }
 }

@@ -2,7 +2,6 @@ package io.github.naqoyqatsi.ohanyan.parent.ui.notifications
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,8 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
-import io.github.naqoyqatsi.ohanyan.parent.data.model.MergedNotification
-import io.github.naqoyqatsi.ohanyan.parent.ui.Avatar
+import io.github.naqoyqatsi.ohanyan.parent.data.model.ChildNotification
 import io.github.naqoyqatsi.ohanyan.parent.ui.ErrorBox
 import io.github.naqoyqatsi.ohanyan.parent.ui.HtmlText
 import io.github.naqoyqatsi.ohanyan.parent.ui.LoadingBox
@@ -51,14 +49,15 @@ import java.time.LocalDate
 
 /**
  * The notification list's states as lazy-list items: loading, error, offline
- * banner, empty message or cards.
+ * banner, empty message or cards, only the first [limit] of them.
  */
 fun LazyListScope.notificationItems(
-    state: UiState<List<MergedNotification>>,
+    state: UiState<List<ChildNotification>>,
     read: Set<String>,
     children: List<Child>,
     onRetry: () -> Unit,
     onOpen: (String) -> Unit,
+    limit: Int = Int.MAX_VALUE,
 ) {
     when (state) {
         UiState.Loading -> item { LoadingBox(Modifier.padding(vertical = 32.dp)) }
@@ -68,11 +67,11 @@ fun LazyListScope.notificationItems(
             if (state.data.isEmpty()) {
                 item { MessageBox(Icons.Outlined.Notifications, Str.noNotifications) }
             } else {
-                items(state.data, key = { it.key }) { notification ->
+                items(state.data.take(limit), key = { it.key }) { notification ->
                     NotificationCard(
                         notification,
-                        unread = notification.key !in read,
-                        children = notification.childIds.mapNotNull { id -> children.find { it.id == id } },
+                        unread = notification.key !in read && notification.contentKey !in read,
+                        child = children.find { it.id == notification.childId },
                         onOpen = { onOpen(notification.key) },
                     )
                 }
@@ -82,22 +81,22 @@ fun LazyListScope.notificationItems(
 }
 
 /**
- * A notification. Collapsed: the children it was sent to and the title, then
- * the date and issuer. Tapping expands it to the full text and a share button;
- * expanding counts as reading.
+ * A notification. Collapsed: the title, after a dot while [unread], then the
+ * date and issuer. Tapping expands it to the child's name, the full text and a
+ * share button; expanding counts as reading.
  */
 @Composable
 fun NotificationCard(
-    notification: MergedNotification,
+    notification: ChildNotification,
     unread: Boolean,
-    children: List<Child>,
+    child: Child?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(notification.key) { mutableStateOf(false) }
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val date = notification.date?.let { Str.dayMonth(it, LocalDate.now()) }
+    val date = notification.date?.let { Str.dayMonthShort(it, LocalDate.now()) }
     val shareTitle = Str.shareNotification
 
     Panel(
@@ -109,8 +108,10 @@ fun NotificationCard(
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ChildAvatars(children, unread)
-                Spacer(Modifier.width(12.dp))
+                if (unread) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary))
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text(
                     notification.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -139,6 +140,14 @@ fun NotificationCard(
                 )
             }
             if (expanded) {
+                child?.let {
+                    Text(
+                        it.fullName,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
                 HtmlText(notification.html, Modifier.fillMaxWidth().padding(top = 12.dp))
                 TextButton(
                     onClick = { shareText(context, notification.shareText(date), shareTitle) },
@@ -153,30 +162,8 @@ fun NotificationCard(
     }
 }
 
-/** The children's avatars, overlapping when there are several, with a dot while [unread]. */
-@Composable
-private fun ChildAvatars(children: List<Child>, unread: Boolean) {
-    val ring = MaterialTheme.colorScheme.surfaceContainerLow
-    Box {
-        Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
-            children.ifEmpty { listOf(null) }.forEach { child ->
-                // A ring in the card's color keeps overlapping avatars apart.
-                Box(Modifier.clip(CircleShape).background(ring).padding(2.dp)) {
-                    Avatar(child?.fullName.orEmpty(), size = 36.dp)
-                }
-            }
-        }
-        if (unread) {
-            Box(
-                Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(ring).padding(2.dp)
-                    .clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-            )
-        }
-    }
-}
-
 /** Title, date and issuer, then the text with its line breaks kept, for messengers. */
-private fun MergedNotification.shareText(date: String?): String = buildString {
+private fun ChildNotification.shareText(date: String?): String = buildString {
     append(title)
     listOfNotNull(date, author.ifBlank { null }).joinToString(" · ").ifEmpty { null }?.let { append('\n').append(it) }
     val text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).toString()

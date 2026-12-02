@@ -102,7 +102,7 @@ fun ChildScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             SegmentedTabs(
-                options = listOf(Str.schedule, Str.homework, Str.absences),
+                options = listOf(Str.schedule, Str.homework, Str.absences, Str.journal),
                 selected = tab,
                 onSelect = { tab = it },
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
@@ -110,7 +110,8 @@ fun ChildScreen(
             when (tab) {
                 0 -> ScheduleTab(vm)
                 1 -> HomeworkTab(vm)
-                else -> AbsencesTab(vm)
+                2 -> AbsencesTab(vm)
+                else -> JournalTab(vm)
             }
         }
     }

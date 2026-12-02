@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonObject
 import retrofit2.HttpException
 import io.github.naqoyqatsi.ohanyan.parent.data.model.AbsenceReport
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
+import io.github.naqoyqatsi.ohanyan.parent.data.model.JournalMonth
+import io.github.naqoyqatsi.ohanyan.parent.data.model.JournalSubject
 import io.github.naqoyqatsi.ohanyan.parent.data.model.LoginRequest
 import io.github.naqoyqatsi.ohanyan.parent.data.model.NotificationDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
@@ -17,6 +19,8 @@ import io.github.naqoyqatsi.ohanyan.parent.data.model.Semester
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.findToken
 import io.github.naqoyqatsi.ohanyan.parent.data.model.toAbsenceReport
+import io.github.naqoyqatsi.ohanyan.parent.data.model.toJournal
+import io.github.naqoyqatsi.ohanyan.parent.data.model.toJournalMonths
 import io.github.naqoyqatsi.ohanyan.parent.data.model.toSemesters
 import io.github.naqoyqatsi.ohanyan.parent.data.model.toScheduleGrid
 import io.github.naqoyqatsi.ohanyan.parent.data.net.ApiService
@@ -122,6 +126,24 @@ class Repository(
     suspend fun cachedAbsences(childId: String, semesterId: String): Cached<AbsenceReport>? =
         cache.read(childId, absencesKey(semesterId))?.let { Cached(it.data.toAbsenceReport(), it.savedAt) }
 
+    suspend fun journalMonths(childId: String): List<JournalMonth> {
+        val items = authed(childId) { api.months(it) }.arrayUnder("months")
+        cache.write(childId, MONTHS, items)
+        return items.toJournalMonths()
+    }
+
+    suspend fun cachedJournalMonths(childId: String): Cached<List<JournalMonth>>? =
+        cache.read(childId, MONTHS)?.let { Cached(it.data.arrayUnder("months").toJournalMonths(), it.savedAt) }
+
+    suspend fun journal(childId: String, monthId: String): List<JournalSubject> {
+        val rows = authed(childId) { api.journal(it, monthId) }
+        cache.write(childId, journalKey(monthId), rows)
+        return rows.toJournal()
+    }
+
+    suspend fun cachedJournal(childId: String, monthId: String): Cached<List<JournalSubject>>? =
+        cache.read(childId, journalKey(monthId))?.let { Cached(it.data.toJournal(), it.savedAt) }
+
     private fun JsonArray.toNotifications(): List<NotificationDto> =
         RetrofitProvider.json.decodeFromJsonElement(ListSerializer(NotificationDto.serializer()), this)
 
@@ -158,8 +180,10 @@ class Repository(
         const val SCHEDULE = "schedule"
         const val NOTIFICATIONS = "notifications"
         const val SEMESTERS = "semesters"
+        const val MONTHS = "months"
         fun tasksKey(month: YearMonth) = "tasks-$month"
         fun absencesKey(semesterId: String) = "absences-$semesterId"
+        fun journalKey(monthId: String) = "journal-$monthId"
     }
 
     private fun JsonElement.arrayUnder(key: String): JsonArray = when (this) {

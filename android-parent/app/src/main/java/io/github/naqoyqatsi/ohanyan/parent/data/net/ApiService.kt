@@ -51,4 +51,15 @@ interface ApiService {
         @Header("Authorization") auth: String,
         @Query("semesterId") semesterId: String,
     ): JsonElement
+
+    /** Months for the journal filter. See Journal.kt. */
+    @GET("filter/month")
+    suspend fun months(@Header("Authorization") auth: String): JsonElement
+
+    /** The journal for one month, an id from [months]. See Journal.kt. */
+    @GET("journal/data/read")
+    suspend fun journal(
+        @Header("Authorization") auth: String,
+        @Query("monthId") monthId: String,
+    ): JsonElement
 }

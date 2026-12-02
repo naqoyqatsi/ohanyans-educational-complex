@@ -17,14 +17,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import io.github.naqoyqatsi.ohanyan.parent.SchoolApp
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
-import io.github.naqoyqatsi.ohanyan.parent.data.model.MergedNotification
+import io.github.naqoyqatsi.ohanyan.parent.data.model.ChildNotification
 import io.github.naqoyqatsi.ohanyan.parent.data.model.NotificationDto
-import io.github.naqoyqatsi.ohanyan.parent.data.model.mergeNotifications
+import io.github.naqoyqatsi.ohanyan.parent.data.model.combineNotifications
 import io.github.naqoyqatsi.ohanyan.parent.ui.AppError
 import io.github.naqoyqatsi.ohanyan.parent.ui.UiState
 import io.github.naqoyqatsi.ohanyan.parent.ui.toAppError
 
-/** All children's notifications merged into one list, for the children list screen. */
+/** All children's notifications in one list, for the children list screen. */
 class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as SchoolApp).repository
     private val reads = (app as SchoolApp).notificationReads
@@ -32,7 +32,7 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
     val children: StateFlow<List<Child>> = repo.children
     val read: StateFlow<Set<String>> = reads.read
 
-    private val _notifications = MutableStateFlow<UiState<List<MergedNotification>>>(UiState.Loading)
+    private val _notifications = MutableStateFlow<UiState<List<ChildNotification>>>(UiState.Loading)
     val notifications = _notifications.asStateFlow()
     private val _refreshing = MutableStateFlow(false)
     val refreshing = _refreshing.asStateFlow()
@@ -50,7 +50,7 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
     fun markRead(key: String) = reads.markRead(listOf(key))
 
     /**
-     * Shows the merged cached copies at once (unless [refresh]), then fetches
+     * Shows the cached copies at once (unless [refresh]), then fetches
      * every child in parallel. A child whose fetch fails keeps its cached copy;
      * the list is marked offline when that was down to the network or server.
      */
@@ -65,7 +65,7 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (!refresh) {
                     val cached = children.mapNotNull { c -> repo.cachedNotifications(c.id)?.let { c.id to it.data } }
-                    _notifications.value = if (cached.isEmpty()) UiState.Loading else UiState.Success(mergeNotifications(cached))
+                    _notifications.value = if (cached.isEmpty()) UiState.Loading else UiState.Success(combineNotifications(cached))
                 }
                 _refreshing.value = refresh || _notifications.value is UiState.Success
                 _notifications.value = fetchAll(children)
@@ -76,7 +76,7 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun fetchAll(children: List<Child>): UiState<List<MergedNotification>> = coroutineScope {
+    private suspend fun fetchAll(children: List<Child>): UiState<List<ChildNotification>> = coroutineScope {
         val results = children.map { child ->
             async {
                 try {
@@ -109,9 +109,9 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (lists.isEmpty()) return@coroutineScope UiState.Error(firstError ?: AppError.Unknown)
 
-        val merged = mergeNotifications(lists)
+        val combined = combineNotifications(lists)
         // On first use, what is already on the portal is old news; only later arrivals count as new.
-        if (anyFresh && !reads.seeded) reads.markRead(merged.map { it.key })
-        UiState.Success(merged, offlineSince)
+        if (anyFresh && !reads.seeded) reads.markRead(combined.map { it.key })
+        UiState.Success(combined, offlineSince)
     }
 }

@@ -18,35 +18,46 @@ data class NotificationDto(
     val isRead: Boolean = false,
 )
 
-/** A notification as shown: identical copies across children folded into one. */
-data class MergedNotification(
-    /** Hash of the content; equal for copies sent to different children. */
+/** A notification as shown: one child's copy. A notice sent to several children appears once for each. */
+data class ChildNotification(
+    /** Content hash plus the child's id; unique in the list. */
     val key: String,
+    /** Hash of the content; equal for copies sent to different children. */
+    val contentKey: String,
+    val childId: String,
     val title: String,
     val author: String,
     val date: LocalDate?,
     val html: String,
-    /** The children it was sent to, in the parent's list order. */
-    val childIds: List<String>,
 )
 
-/** Folds identical notifications of several children into one, newest first. */
-fun mergeNotifications(perChild: List<Pair<String, List<NotificationDto>>>): List<MergedNotification> {
-    class Group(val first: NotificationDto, val childIds: MutableList<String>, var maxId: Long)
+/**
+ * Every child's notifications in one list, newest first. Copies of one notice
+ * sit together, in the parent's child order; a child's duplicate copies are dropped.
+ */
+fun combineNotifications(perChild: List<Pair<String, List<NotificationDto>>>): List<ChildNotification> {
+    class Copy(val order: Int, val childId: String, val item: NotificationDto, val content: String)
 
-    val groups = LinkedHashMap<String, Group>()
-    perChild.forEach { (childId, items) ->
-        items.forEach { item ->
-            val group = groups.getOrPut(item.contentKey()) { Group(item, mutableListOf(), item.id) }
-            if (childId !in group.childIds) group.childIds += childId
-            group.maxId = maxOf(group.maxId, item.id)
-        }
-    }
-    return groups.entries
-        .sortedWith(compareByDescending<Map.Entry<String, Group>> { it.value.first.date() }.thenByDescending { it.value.maxId })
-        .map { (key, group) ->
-            val item = group.first
-            MergedNotification(key, item.title.trim(), item.author(), item.date(), item.description, group.childIds)
+    val copies = perChild.flatMapIndexed { order, (childId, items) ->
+        items.map { Copy(order, childId, it, it.contentKey()) }
+    }.distinctBy { it.childId to it.content }
+    val newestId = copies.groupBy { it.content }.mapValues { (_, group) -> group.maxOf { it.item.id } }
+    return copies
+        .sortedWith(
+            compareByDescending<Copy> { it.item.date() }
+                .thenByDescending { newestId.getValue(it.content) }
+                .thenBy { it.order },
+        )
+        .map {
+            ChildNotification(
+                key = "${it.content}-${it.childId}",
+                contentKey = it.content,
+                childId = it.childId,
+                title = it.item.title.trim(),
+                author = it.item.author(),
+                date = it.item.date(),
+                html = it.item.description,
+            )
         }
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import io.github.naqoyqatsi.ohanyan.parent.ui.about.AboutScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.add.AddChildScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.child.ChildScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.children.ChildrenScreen
+import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.NotificationsScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.LocalLanguage
 import io.github.naqoyqatsi.ohanyan.parent.ui.settings.SettingsScreen
 import io.github.naqoyqatsi.ohanyan.parent.ui.theme.OhanyanTheme
@@ -85,7 +87,13 @@ private fun AppNav(startChild: String?) {
                 onAdd = { nav.navigate("add") },
                 onSettings = { nav.navigate("settings") },
                 onAbout = { nav.navigate("about") },
+                onShowAll = { nav.navigate("notifications") },
             )
+        }
+        composable("notifications") { entry ->
+            // The children screen's model, so both show the same list and refresh.
+            val owner = remember(entry) { nav.getBackStackEntry("children") }
+            NotificationsScreen(vm = viewModel(owner), onBack = { nav.navigateUp() })
         }
         composable("settings") {
             SettingsScreen(onBack = { nav.navigateUp() })

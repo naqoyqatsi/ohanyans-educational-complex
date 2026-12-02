@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -30,10 +31,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,10 +58,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import io.github.naqoyqatsi.ohanyan.parent.ui.Panel
 import io.github.naqoyqatsi.ohanyan.parent.ui.Str
+import io.github.naqoyqatsi.ohanyan.parent.ui.UiState
 import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.NotificationsViewModel
 import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.notificationItems
 
-/** The children, then all their notifications, merged. */
+/**
+ * The children, then their notifications. Only as many notifications as fit
+ * on the first screen are shown, at least one; when some are left out, a
+ * "Show all" button beside the heading calls [onShowAll].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildrenScreen(
@@ -64,12 +75,27 @@ fun ChildrenScreen(
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
+    onShowAll: () -> Unit,
 ) {
     val children by vm.children.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val read by vm.read.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val keys = (notifications as? UiState.Success)?.data.orEmpty().map { it.key }
+    // Null until measured: the whole list is laid out once, then cut to what fit.
+    var limit by remember(keys) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(keys) {
+        if (keys.isEmpty() || limit != null) return@LaunchedEffect
+        withFrameNanos {}
+        val info = snapshotFlow { listState.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) return@LaunchedEffect
+        val bottom = info.viewportEndOffset - info.afterContentPadding
+        val cards = info.visibleItemsInfo.filter { it.key in keys }
+        limit = cards.count { it.offset + it.size <= bottom }.coerceAtLeast(1)
+    }
 
     Scaffold { padding ->
         PullToRefreshBox(
@@ -79,6 +105,7 @@ fun ChildrenScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(
                     start = 20.dp,
                     end = 20.dp,
@@ -141,11 +168,19 @@ fun ChildrenScreen(
                         ChildRow(child, onClick = { onOpen(child.id) })
                     }
                     item {
-                        Text(
-                            Str.notifications,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(start = 4.dp, top = 22.dp),
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 4.dp, top = 22.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                Str.notifications,
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (limit.let { it != null && it < keys.size }) {
+                                TextButton(onClick = onShowAll) { Text(Str.showAll(keys.size)) }
+                            }
+                        }
                     }
                     notificationItems(
                         notifications,
@@ -153,6 +188,7 @@ fun ChildrenScreen(
                         children,
                         onRetry = { vm.load() },
                         onOpen = vm::markRead,
+                        limit = limit ?: Int.MAX_VALUE,
                     )
                 }
             }

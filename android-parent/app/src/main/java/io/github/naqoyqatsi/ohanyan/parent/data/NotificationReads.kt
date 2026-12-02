@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Which notifications the parent has opened on this device, by
- * [io.github.naqoyqatsi.ohanyan.parent.data.model.MergedNotification.key].
+ * [io.github.naqoyqatsi.ohanyan.parent.data.model.ChildNotification.key].
+ * A bare content key also counts, for every child's copy of that notice.
  * The portal's own read flag belongs to the child's account, so it is not used.
  */
 class NotificationReads(context: Context) {

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -162,7 +163,7 @@ fun Avatar(name: String, size: Dp = 44.dp) {
     }
 }
 
-/** Pill-shaped two-or-more way switch. */
+/** Pill-shaped two-or-more way switch. Segments are sized by label length, so long labels keep their room. */
 @Composable
 fun SegmentedTabs(
     options: List<String>,
@@ -184,7 +185,7 @@ fun SegmentedTabs(
                 )
                 Box(
                     Modifier
-                        .weight(1f)
+                        .weight(label.length + 4f)
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(background)
@@ -193,8 +194,12 @@ fun SegmentedTabs(
                 ) {
                     Text(
                         label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (options.size > 3) MaterialTheme.typography.labelMedium
+                        else MaterialTheme.typography.labelLarge,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )

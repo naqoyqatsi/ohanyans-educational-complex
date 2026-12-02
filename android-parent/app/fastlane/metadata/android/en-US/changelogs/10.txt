@@ -1,0 +1,3 @@
+Journal on the child's page: grades and absences by date for each month.
+The main screen shows as many notifications as fit, and "Show all" opens the full list on its own screen.
+Each child gets their own copy of a notification; the child's name shows when it is opened. Dates use short month names.
