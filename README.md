@@ -5,7 +5,8 @@ portal (`ohanyan.schoolm.store`).
 
 | Directory | App | Package |
 |---|---|---|
-| [`android-parent/`](android-parent/) | **Ohanyan's Parent** (Օհանյան Ծնող), Android | `io.github.naqoyqatsi.ohanyan.parent` |
+| [`android-parent/`](android-parent/) | **Ohanyan's Parent** (Օհանյան ԿՀ), Android | `io.github.naqoyqatsi.ohanyan.parent` |
+| [`pwa-parent/`](pwa-parent/) | **Ohanyan's Parent**, installable web app (Android, iPhone, desktop) | — |
 
 A student app, **Ohanyan's Student** (`io.github.naqoyqatsi.ohanyan.student`), is planned.
 
