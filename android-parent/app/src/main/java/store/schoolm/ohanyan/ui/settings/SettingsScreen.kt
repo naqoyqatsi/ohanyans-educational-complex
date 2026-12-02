@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -72,7 +71,7 @@ private fun AppTheme.label(strings: Strings) = when (this) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val language by vm.language.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
     val strings = Str
@@ -114,20 +113,6 @@ fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, vm: SettingsViewMode
                 onSelect = vm::setTheme,
                 leading = { ThemeSwatch(it) },
             )
-            Spacer(Modifier.height(12.dp))
-            Panel(Modifier.fillMaxWidth(), onClick = onAbout) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(Str.about, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.outline,
-                    )
-                }
-            }
         }
     }
 }

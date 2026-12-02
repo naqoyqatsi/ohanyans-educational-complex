@@ -65,6 +65,8 @@ interface Strings {
     val server: String
     val installed: String
     val updated: String
+    val sourceCode: String
+    val aboutNote: String
 
     val retry: String
     val fillAll: String
@@ -155,6 +157,9 @@ object EnStrings : Strings {
     override val server = "Server"
     override val installed = "Installed"
     override val updated = "Updated"
+    override val sourceCode = "Source code on GitHub"
+    override val aboutNote =
+        "This app is open source, made by a parent for parents. Good luck to you and your children!"
 
     override val retry = "Retry"
     override val fillAll = "Please fill in all fields"
@@ -239,6 +244,9 @@ object HyStrings : Strings {
     override val server = "Սերվեր"
     override val installed = "Տեղադրվել է"
     override val updated = "Թարմացվել է"
+    override val sourceCode = "Ելակետային կոդը GitHub-ում"
+    override val aboutNote =
+        "Այս հավելվածը բաց կոդով է՝ ստեղծված ծնողի կողմից ծնողների համար։ Հաջողություն ձեզ և ձեր երեխաներին։"
 
     override val retry = "Կրկնել"
     override val fillAll = "Լրացրեք բոլոր դաշտերը"

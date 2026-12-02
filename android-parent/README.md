@@ -9,7 +9,7 @@ it as **Ohanyan's Student** (`store.schoolm.ohanyan.student`). The Kotlin packag
 
 - **Children** — the start screen lists the parent's children. Adding a child
   is a large button in the empty state; afterwards it sits in the ⋮ menu with
-  Settings.
+  Settings and About.
 - **Add child** — full name, portal username and password. The credentials are
   checked against the portal before saving, then kept on the device encrypted
   with an Android Keystore key (`data/Crypto.kt`, `data/ChildStore.kt`).
@@ -31,11 +31,12 @@ it as **Ohanyan's Student** (`store.schoolm.ohanyan.student`). The Kotlin packag
   screen shows the cached copy at once and refreshes it in the background; when
   the network or server fails, the cached copy stays with an "Offline · updated …"
   banner. Both tabs support pull-to-refresh, including from an error screen.
+- **About** — from the ⋮ menu: the installed package (version, package ID,
+  server, install/update dates), a link to the source on GitHub and a note
+  that the app is open source, made by a parent for parents.
 - **Settings** — UI language: Armenian (default) or English; theme: System
   (default), Light, Dark or Solarized (light). Both stored in
-  `data/settings/Settings.kt`; color schemes are in `ui/theme/Theme.kt`. An
-  **About** screen at the bottom of Settings shows the installed package:
-  version, package ID, server and install/update dates. All copy lives in `ui/Strings.kt` (`EnStrings`,
+  `data/settings/Settings.kt`; color schemes are in `ui/theme/Theme.kt`. All copy lives in `ui/Strings.kt` (`EnStrings`,
   `HyStrings`), read in composables through `Str`. In English, subject titles
   are translated through the dictionary in `ui/Subjects.kt`; homework text
   written by teachers is shown as written.

@@ -73,10 +73,11 @@ private fun AppNav() {
                 onOpen = { id -> nav.navigate("child/$id") },
                 onAdd = { nav.navigate("add") },
                 onSettings = { nav.navigate("settings") },
+                onAbout = { nav.navigate("about") },
             )
         }
         composable("settings") {
-            SettingsScreen(onBack = { nav.navigateUp() }, onAbout = { nav.navigate("about") })
+            SettingsScreen(onBack = { nav.navigateUp() })
         }
         composable("about") {
             AboutScreen(onBack = { nav.navigateUp() })

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -63,6 +64,7 @@ fun ChildrenScreen(
     onOpen: (String) -> Unit,
     onAdd: () -> Unit,
     onSettings: () -> Unit,
+    onAbout: () -> Unit,
     vm: ChildrenViewModel = viewModel(),
 ) {
     val children by vm.children.collectAsStateWithLifecycle()
@@ -112,6 +114,14 @@ fun ChildrenScreen(
                                 onClick = {
                                     menuOpen = false
                                     onSettings()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(Str.about) },
+                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                onClick = {
+                                    menuOpen = false
+                                    onAbout()
                                 },
                             )
                         }
