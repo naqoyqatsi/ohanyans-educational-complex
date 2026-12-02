@@ -1,0 +1,1 @@
+Journal comes before Absences on the child's page. The journal's month filter uses short month names.
