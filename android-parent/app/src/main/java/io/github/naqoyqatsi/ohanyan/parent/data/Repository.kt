@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import retrofit2.HttpException
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
 import io.github.naqoyqatsi.ohanyan.parent.data.model.LoginRequest
+import io.github.naqoyqatsi.ohanyan.parent.data.model.NotificationDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.ScheduleGrid
 import io.github.naqoyqatsi.ohanyan.parent.data.model.TaskDto
 import io.github.naqoyqatsi.ohanyan.parent.data.model.findToken
@@ -89,6 +90,19 @@ class Repository(
     suspend fun cachedTasks(childId: String, month: YearMonth): Cached<List<TaskDto>>? =
         cache.read(childId, tasksKey(month))?.let { Cached(it.data.arrayUnder("tasks").toTasks(), it.savedAt) }
 
+    suspend fun notifications(childId: String): List<NotificationDto> {
+        val items = authed(childId) { api.notifications(it) }.arrayUnder("notifications")
+        cache.write(childId, NOTIFICATIONS, items)
+        return items.toNotifications()
+    }
+
+    /** The last notifications fetched for [childId], if any. */
+    suspend fun cachedNotifications(childId: String): Cached<List<NotificationDto>>? =
+        cache.read(childId, NOTIFICATIONS)?.let { Cached(it.data.arrayUnder("notifications").toNotifications(), it.savedAt) }
+
+    private fun JsonArray.toNotifications(): List<NotificationDto> =
+        RetrofitProvider.json.decodeFromJsonElement(ListSerializer(NotificationDto.serializer()), this)
+
     private fun JsonArray.toTasks(): List<TaskDto> =
         RetrofitProvider.json.decodeFromJsonElement(ListSerializer(TaskDto.serializer()), this)
 
@@ -120,6 +134,7 @@ class Repository(
      */
     private companion object {
         const val SCHEDULE = "schedule"
+        const val NOTIFICATIONS = "notifications"
         fun tasksKey(month: YearMonth) = "tasks-$month"
     }
 

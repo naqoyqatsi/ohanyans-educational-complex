@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -79,6 +80,7 @@ private fun AppNav(startChild: String?) {
     ) {
         composable("children") {
             ChildrenScreen(
+                vm = viewModel(),
                 onOpen = { id -> nav.navigate("child/$id") },
                 onAdd = { nav.navigate("add") },
                 onSettings = { nav.navigate("settings") },

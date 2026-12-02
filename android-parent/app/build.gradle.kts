@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.naqoyqatsi.ohanyan.parent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
 
         // Base URL of the school portal API. The {lang} segment is baked in here.
         // Change the host to point the app at a different school instance.

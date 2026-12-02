@@ -48,6 +48,10 @@ interface Strings {
     val shareTitle: String
     val shareSchedule: String
 
+    val notifications: String
+    val noNotifications: String
+    val shareNotification: String
+
     /** Banner over data shown from the device cache because the refresh failed. */
     fun offlineSince(at: LocalDateTime, today: LocalDate): String
 
@@ -140,6 +144,10 @@ object EnStrings : Strings {
     override val shareTitle = "Share homework"
     override val shareSchedule = "Share schedule"
 
+    override val notifications = "Notifications"
+    override val noNotifications = "No notifications yet"
+    override val shareNotification = "Share notification"
+
     override fun offlineSince(at: LocalDateTime, today: LocalDate): String {
         val day = if (at.toLocalDate() == today) "today" else dayMonth(at.toLocalDate(), today)
         return "Offline · updated $day, ${at.format(Clock)}"
@@ -228,6 +236,10 @@ object HyStrings : Strings {
     override val share = "Կիսվել"
     override val shareTitle = "Կիսվել տնային աշխատանքով"
     override val shareSchedule = "Կիսվել դասացուցակով"
+
+    override val notifications = "Ծանուցումներ"
+    override val noNotifications = "Դեռ ծանուցումներ չկան"
+    override val shareNotification = "Կիսվել ծանուցումով"
 
     override fun offlineSince(at: LocalDateTime, today: LocalDate): String {
         val day = if (at.toLocalDate() == today) "այսօր" else dayMonth(at.toLocalDate(), today)

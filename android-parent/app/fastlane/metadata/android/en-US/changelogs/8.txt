@@ -1,0 +1,1 @@
+Notifications from the school on the main screen: identical notices for several children are shown once, with the children's names; they load instantly from the device and new ones are highlighted.

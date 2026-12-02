@@ -2,7 +2,10 @@ package io.github.naqoyqatsi.ohanyan.parent.ui
 
 import android.content.Context
 import android.content.Intent
+import android.text.SpannableStringBuilder
 import android.text.method.LinkMovementMethod
+import android.text.style.URLSpan
+import android.text.util.Linkify
 import android.widget.TextView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
+import androidx.core.text.util.LinkifyCompat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -252,7 +256,10 @@ fun DayCell(
     }
 }
 
-/** Renders an HTML fragment (homework descriptions contain inline HTML). */
+/**
+ * Renders an HTML fragment (homework and notification texts contain inline
+ * HTML). Bare web addresses become links when the HTML has no links of its own.
+ */
 @Composable
 fun HtmlText(html: String, modifier: Modifier = Modifier) {
     val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -269,7 +276,12 @@ fun HtmlText(html: String, modifier: Modifier = Modifier) {
         update = { view ->
             view.setTextColor(textColor)
             view.setLinkTextColor(linkColor)
-            view.text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).trim()
+            val text = SpannableStringBuilder(HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).trim())
+            // Linkify drops existing URLSpans, so it only runs on text without any.
+            if (text.getSpans(0, text.length, URLSpan::class.java).isEmpty()) {
+                LinkifyCompat.addLinks(text, Linkify.WEB_URLS)
+            }
+            view.text = text
         },
     )
 }

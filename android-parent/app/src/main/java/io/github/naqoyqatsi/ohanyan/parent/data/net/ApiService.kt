@@ -33,4 +33,9 @@ interface ApiService {
         @Header("Authorization") auth: String,
         @Query("monthId") monthId: String,
     ): JsonElement
+
+    /** The child's notifications, newest first. See Notification.kt for the item shape. */
+    @GET("notification")
+    suspend fun notifications(@Header("Authorization") auth: String): JsonElement
+
 }

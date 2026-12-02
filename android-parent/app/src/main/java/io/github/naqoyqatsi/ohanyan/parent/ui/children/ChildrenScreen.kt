@@ -1,6 +1,5 @@
 package io.github.naqoyqatsi.ohanyan.parent.ui.children
 
-import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -31,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.naqoyqatsi.ohanyan.parent.SchoolApp
 import io.github.naqoyqatsi.ohanyan.parent.data.model.Child
 import io.github.naqoyqatsi.ohanyan.parent.ui.Avatar
 import androidx.compose.foundation.background
@@ -54,85 +52,108 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import io.github.naqoyqatsi.ohanyan.parent.ui.Panel
 import io.github.naqoyqatsi.ohanyan.parent.ui.Str
+import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.NotificationsViewModel
+import io.github.naqoyqatsi.ohanyan.parent.ui.notifications.notificationItems
 
-class ChildrenViewModel(app: Application) : AndroidViewModel(app) {
-    val children = (app as SchoolApp).repository.children
-}
-
+/** The children, then all their notifications, merged. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildrenScreen(
+    vm: NotificationsViewModel,
     onOpen: (String) -> Unit,
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
-    vm: ChildrenViewModel = viewModel(),
 ) {
     val children by vm.children.collectAsStateWithLifecycle()
+    val notifications by vm.notifications.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
+    val read by vm.read.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
 
     Scaffold { padding ->
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { vm.load(refresh = true) },
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
-                top = padding.calculateTopPadding() + 32.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
-                Row(Modifier.padding(start = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Scaled to fill the row on one line, whatever the language.
-                    BasicText(
-                        Str.school,
-                        style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 40.sp),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(
-                                Icons.Filled.MoreVert,
-                                contentDescription = Str.more,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(Str.addChild) },
-                                leadingIcon = { Icon(Icons.Filled.Add, null) },
-                                onClick = {
-                                    menuOpen = false
-                                    onAdd()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Str.settings) },
-                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                onClick = {
-                                    menuOpen = false
-                                    onSettings()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Str.about) },
-                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
-                                onClick = {
-                                    menuOpen = false
-                                    onAbout()
-                                },
-                            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = padding.calculateTopPadding() + 32.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    Row(Modifier.padding(start = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Scaled to fill the row on one line, whatever the language.
+                        BasicText(
+                            Str.school,
+                            style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                            maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 40.sp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = Str.more,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(Str.addChild) },
+                                    leadingIcon = { Icon(Icons.Filled.Add, null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onAdd()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(Str.settings) },
+                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onSettings()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(Str.about) },
+                                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onAbout()
+                                    },
+                                )
+                            }
                         }
                     }
                 }
-            }
-            if (children.isEmpty()) {
-                item { EmptyChildren(onAdd) }
-            } else {
-                items(children, key = { it.id }) { child ->
-                    ChildRow(child, onClick = { onOpen(child.id) })
+                if (children.isEmpty()) {
+                    item { EmptyChildren(onAdd) }
+                } else {
+                    items(children, key = { it.id }) { child ->
+                        ChildRow(child, onClick = { onOpen(child.id) })
+                    }
+                    item {
+                        Text(
+                            Str.notifications,
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(start = 4.dp, top = 22.dp),
+                        )
+                    }
+                    notificationItems(
+                        notifications,
+                        read,
+                        children,
+                        onRetry = { vm.load() },
+                        onOpen = vm::markRead,
+                    )
                 }
             }
         }
