@@ -17,7 +17,10 @@ enum class AppTheme(val code: String) {
     Solarized("solarized"),
 }
 
-/** App preferences. Language defaults to Armenian, theme to following the system. */
+/**
+ * App preferences. Language defaults to Armenian, theme to following the
+ * system, and the app opens on the children list unless a child is chosen.
+ */
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -41,8 +44,20 @@ class SettingsStore(context: Context) {
         _theme.value = theme
     }
 
+    /** ID of the child whose screen the app opens on, or null for the children list. */
+    private val _startChild = MutableStateFlow(prefs.getString(KEY_START_CHILD, null))
+    val startChild: StateFlow<String?> = _startChild.asStateFlow()
+
+    fun setStartChild(childId: String?) {
+        prefs.edit().apply {
+            if (childId == null) remove(KEY_START_CHILD) else putString(KEY_START_CHILD, childId)
+        }.apply()
+        _startChild.value = childId
+    }
+
     private companion object {
         const val KEY_LANGUAGE = "language"
         const val KEY_THEME = "theme"
+        const val KEY_START_CHILD = "start_child"
     }
 }

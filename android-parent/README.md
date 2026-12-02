@@ -34,7 +34,8 @@ it as **Ohanyan's Student** (`store.schoolm.ohanyan.student`). The Kotlin packag
 - **About** — from the ⋮ menu: the installed package (version, package ID,
   server, install/update dates), a link to the source on GitHub and a note
   that the app is open source, made by a parent for parents.
-- **Settings** — UI language: Armenian (default) or English; theme: System
+- **Settings** — main screen: the children list (default) or one child's
+  screen, opened at launch over the list, so back still reaches the menu. UI language: Armenian (default) or English; theme: System
   (default), Light, Dark or Solarized (light). Both stored in
   `data/settings/Settings.kt`; color schemes are in `ui/theme/Theme.kt`. All copy lives in `ui/Strings.kt` (`EnStrings`,
   `HyStrings`), read in composables through `Str`. In English, subject titles

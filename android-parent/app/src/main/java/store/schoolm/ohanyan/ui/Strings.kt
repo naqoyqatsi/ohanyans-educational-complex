@@ -54,6 +54,8 @@ interface Strings {
     val settings: String
     val language: String
     val theme: String
+    val mainScreen: String
+    val childrenList: String
     val themeSystem: String
     val themeLight: String
     val themeDark: String
@@ -146,6 +148,8 @@ object EnStrings : Strings {
     override val settings = "Settings"
     override val language = "Language"
     override val theme = "Theme"
+    override val mainScreen = "Main screen"
+    override val childrenList = "Children list"
     override val themeSystem = "System"
     override val themeLight = "Light"
     override val themeDark = "Dark"
@@ -233,6 +237,8 @@ object HyStrings : Strings {
     override val settings = "Կարգավորումներ"
     override val language = "Լեզու"
     override val theme = "Թեմա"
+    override val mainScreen = "Գլխավոր էկրան"
+    override val childrenList = "Երեխաների ցուցակ"
     override val themeSystem = "Համակարգային"
     override val themeLight = "Լուսավոր"
     override val themeDark = "Մութ"

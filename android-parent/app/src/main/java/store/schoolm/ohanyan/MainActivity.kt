@@ -34,6 +34,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only a fresh launch opens the chosen child; a recreated activity keeps its back stack.
+        val startChild = if (savedInstanceState != null) null else {
+            val app = application as SchoolApp
+            app.settings.startChild.value?.takeIf { id -> app.repository.children.value.any { it.id == id } }
+        }
         setContent {
             val settings = (application as SchoolApp).settings
             val language by settings.language.collectAsStateWithLifecycle()
@@ -49,7 +54,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLanguage provides language) {
                 SchoolMTheme(theme) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        AppNav()
+                        AppNav(startChild)
                     }
                 }
             }
@@ -57,9 +62,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** [startChild]: a child to open over the children list at launch, if any. */
 @Composable
-private fun AppNav() {
+private fun AppNav(startChild: String?) {
     val nav = rememberNavController()
+    LaunchedEffect(Unit) {
+        startChild?.let { nav.navigate("child/$it") }
+    }
     NavHost(
         navController = nav,
         startDestination = "children",
