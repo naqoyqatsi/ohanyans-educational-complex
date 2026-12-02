@@ -58,8 +58,8 @@ interface Strings {
     val noJournal: String
     /** The legend under the journal: what the absence mark means. */
     val absentMark: String
-    /** A month filter title; [id] is the calendar month number, [title] the portal's name for it. */
-    fun month(id: String, title: String): String = title
+    /** A three-letter month filter title; [id] is the calendar month number, [title] the portal's name for it. */
+    fun month(id: String, title: String): String
     /** A journal mark as shown; the portal writes absences as "Բ". */
     fun mark(mark: String): String = mark
     /** The kind written after a grade, such as "ընթացիկ". */
@@ -178,7 +178,7 @@ object EnStrings : Strings {
     override val noJournal = "No entries this month"
     override val absentMark = "A — absent"
     override fun month(id: String, title: String) =
-        id.toIntOrNull()?.takeIf { it in 1..12 }?.let { months[it - 1] } ?: title
+        id.toIntOrNull()?.takeIf { it in 1..12 }?.let { months[it - 1].take(3) } ?: title
     override fun mark(mark: String) = if (mark == "Բ") "A" else mark
     override fun gradeKind(kind: String) = when (kind) {
         "ընթացիկ" -> "current"
@@ -354,6 +354,9 @@ object HyStrings : Strings {
 
     /** The standard Armenian three-letter month abbreviations. */
     private val monthShort = listOf("հնվ", "փտվ", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ")
+
+    override fun month(id: String, title: String) =
+        id.toIntOrNull()?.takeIf { it in 1..12 }?.let { monthShort[it - 1].replaceFirstChar(Char::uppercaseChar) } ?: title
 
     override fun dayMonthShort(date: LocalDate, today: LocalDate): String {
         val base = "${date.dayOfMonth} ${monthShort[date.monthValue - 1]}"
